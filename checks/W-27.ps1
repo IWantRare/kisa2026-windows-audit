@@ -21,5 +21,5 @@ if (-not $Internal) {
 }
 # Internal: 공통 실행기에서 호출. 이 매개변수는 직접 지정하지 마십시오.
 AuditRun 27 {
- Finding Manual "OS build=$($os.BuildNumber).$($cv.UBR); DisplayVersion=$($cv.DisplayVersion)" 'Microsoft Windows Server 2022 릴리스 정보의 승인된 최신 누적 업데이트 빌드 및 적용 절차와 비교.'
+ Finding Manual "OS build=$($os.BuildNumber).$($cv.UBR); DisplayVersion=$($cv.DisplayVersion)" "Microsoft $($serverProfile.Name) 릴리스 정보의 승인된 최신 누적 업데이트 빌드 및 적용 절차와 비교. https://learn.microsoft.com/en-us/windows/release-health/windows-server-release-info"
 }

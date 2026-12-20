@@ -2,10 +2,11 @@
 #requires -RunAsAdministrator
 <#
 .SYNOPSIS
-  KISA 2026 Windows Server 2022 (W-01~W-64) read-only assessment.
+  KISA 2026 Windows Server 2022 / 2025 (W-01~W-64) read-only assessment.
 .DESCRIPTION
   Independent implementation from KISA 2026 상세가이드, 2025-12-24, Chapter 02.
-  Supports 64-bit Windows PowerShell 5.1 on Windows Server 2022 (non-DC).
+  Supports 64-bit Windows PowerShell 5.1 on Windows Server 2022 / 2025 (non-DC).
+  Server 2025 is a KISA-derived compatibility extension, not an official KISA 2025 baseline.
   Writes local reports only; no settings, accounts, services or firewall changes.
   Good is evidence-based, Manual means human confirmation, Error means probe failure.
 .PARAMETER OutputDirectory
@@ -24,10 +25,12 @@ $repoRoot = $PSScriptRoot
 if (-not [Environment]::Is64BitProcess) { throw '64-bit Windows PowerShell 5.1에서 실행하십시오.' }
 $os = Get-CimInstance Win32_OperatingSystem
 $cs = Get-CimInstance Win32_ComputerSystem
-if ($os.BuildNumber -ne '20348' -or $os.ProductType -ne 3) {
- throw '이 버전은 Windows Server 2022 (20348), 독립 서버/멤버 서버 전용입니다. DC 또는 다른 OS에는 사용하지 마십시오.'
-}
 $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+. (Join-Path (Join-Path $repoRoot 'lib') 'Platform.ps1')
+$serverProfile = Get-KisaServerProfile -BuildNumber ([string]$os.BuildNumber) -ProductType ([int]$os.ProductType) -InstallationType ([string]$cv.InstallationType)
+if ($serverProfile.Is2025) {
+ Write-Host 'Windows Server 2025: KISA 2026 항목 확장 적용. 일부 구형 정책은 수동 확인으로 구분됩니다.' -ForegroundColor Yellow
+}
 $started = Get-Date
 New-Item -Path $OutputDirectory -ItemType Directory -Force | Out-Null
 $folder = Join-Path $OutputDirectory ('KISA2026_{0}_{1}_{2}' -f $env:COMPUTERNAME,$started.ToString('yyyyMMdd_HHmmss'),([guid]::NewGuid().ToString('N').Substring(0,6)))
@@ -208,6 +211,20 @@ function AllowsEveryone([string]$Path) {
  }
  return $false
 }
+# Server 2025 supplementary SMB evidence. These fields do not replace KISA item criteria.
+function Smb2025Evidence($ServerConfig) {
+ $e = @()
+ try {
+  if ($null -eq $ServerConfig) { $ServerConfig = Get-SmbServerConfiguration }
+  $e += "SMB inbound RequireSecuritySignature=$(Display $ServerConfig.RequireSecuritySignature)"
+ } catch { $e += 'SMB inbound signing query unavailable' }
+ try {
+  $client = Get-SmbClientConfiguration
+  $e += "SMB outbound RequireSecuritySignature=$(Display $client.RequireSecuritySignature)"
+  $e += "SMB client EnableInsecureGuestLogons=$(Display $client.EnableInsecureGuestLogons)"
+ } catch { $e += 'SMB client configuration query unavailable' }
+ $e -join '; '
+}
 function AuditRun([int]$Num,[scriptblock]$Probe) {
  if ($script:Selected -notcontains $Num) { return }
  $m=$script:Meta[$Num]
@@ -218,13 +235,15 @@ function AuditRun([int]$Num,[scriptblock]$Probe) {
  } catch {
   $f = Finding Error ("{0}: {1}" -f $_.Exception.GetType().Name,$_.Exception.Message) '수집 실패: 권한, 모듈, 대상 역할, 로그를 확인하고 다시 실행하십시오.'
  }
- $r = [pscustomobject][ordered]@{ID=('W-{0:D2}' -f $Num);Severity=$m[1];Page=[int]$m[2];Item=$m[3];Status=$f.Status;Evidence=$f.Evidence;Review=$f.Next}
+ $r = [pscustomobject][ordered]@{ID=('W-{0:D2}' -f $Num);Severity=$m[1];Page=[int]$m[2];Item=$m[3];Status=$f.Status;Evidence=$f.Evidence;Review=$f.Next;Platform=$serverProfile.Name;AssessmentBasis=$serverProfile.AssessmentBasis}
  $script:Results.Add($r)
  # Persist every item immediately, independent of the final combined report.
  $itemLines = @(
-  'KISA 2026 Windows Server 2022 - 개별 항목 점검 결과',
+  "KISA 2026 $($serverProfile.Name) - 개별 항목 점검 결과",
   "서버: $($env:COMPUTERNAME)",
   "OS: $($os.Caption) Build $($os.BuildNumber).$($cv.UBR)",
+  "설치 유형: $($serverProfile.InstallationType)",
+  "평가 기준: $($serverProfile.AssessmentBasis)",
   "점검 시각: $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz'))",
   "항목: $($r.ID) - $($r.Item)",
   "중요도: $($r.Severity) | 원문: p.$($r.Page)",
@@ -255,10 +274,10 @@ if ($script:Results.Count -ne $script:Selected.Count) {throw 'Check coverage ass
 $counts=[ordered]@{}
 foreach($status in @('Good','Vulnerable','Manual','N/A','Error')){$counts[$status]=@($script:Results|Where-Object Status -EQ $status).Count}
 $summary=($counts.Keys | ForEach-Object {"$_=$($counts[$_])"}) -join ' | '
-$meta=[ordered]@{ScriptVersion='1.1.0';Guide='KISA 2026 Chapter 02, 2025-12-24';Source='https://www.kisa.or.kr/2060204/form?lang_type=KO&postSeq=22';Host=$env:COMPUTERNAME;OS=$os.Caption;Build="$($os.BuildNumber).$($cv.UBR)";DomainJoined=$cs.PartOfDomain;Started=$started.ToString('o');Completed=(Get-Date).ToString('o');Counts=$counts;Scope='Non-DC Windows Server 2022; local host/local accounts only; domain account policy separate';Results=@($script:Results.ToArray())}
+$meta=[ordered]@{ScriptVersion='1.2.0';Guide='KISA 2026 Chapter 02, 2025-12-24';Source='https://www.kisa.or.kr/2060204/form?lang_type=KO&postSeq=22';Host=$env:COMPUTERNAME;OS=$os.Caption;Build="$($os.BuildNumber).$($cv.UBR)";DomainJoined=$cs.PartOfDomain;Started=$started.ToString('o');Completed=(Get-Date).ToString('o');Counts=$counts;Scope="Non-DC $($serverProfile.Name); local host/local accounts only; domain account policy separate";Platform=$serverProfile.Name;InstallationType=$serverProfile.InstallationType;AssessmentBasis=$serverProfile.AssessmentBasis;Results=@($script:Results.ToArray())}
 $script:Results | Export-Csv -LiteralPath (Join-Path $folder 'KISA2026_result.csv') -NoTypeInformation -Encoding UTF8
 $meta | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $folder 'KISA2026_result.json') -Encoding UTF8
-$lines=@("KISA 2026 Windows Server audit","Host: $($env:COMPUTERNAME)","OS: $($os.Caption) Build $($os.BuildNumber).$($cv.UBR)","$summary",'Good=양호 / Vulnerable=취약 / Manual=수동확인 / N/A=해당없음 / Error=실패','Manual, N/A 및 Error는 자동 양호가 아님.','')
+$lines=@("KISA 2026 Windows Server audit","Host: $($env:COMPUTERNAME)","OS: $($os.Caption) Build $($os.BuildNumber).$($cv.UBR)","Installation type: $($serverProfile.InstallationType)","평가 기준: $($serverProfile.AssessmentBasis)","$summary",'Good=양호 / Vulnerable=취약 / Manual=수동확인 / N/A=해당없음 / Error=실패','Manual, N/A 및 Error는 자동 양호가 아님.','')
 foreach($r in $script:Results){$lines+=@("[$($r.Status)] $($r.ID) ($($r.Severity), p.$($r.Page)) $($r.Item)","  근거: $($r.Evidence)","  확인/조치 기준: $($r.Review)",'')}
 $lines | Set-Content -LiteralPath (Join-Path $folder 'KISA2026_result.txt') -Encoding UTF8
 $head=@'
@@ -270,7 +289,7 @@ th{background:#172b4d;color:white;text-align:left} td,th{border:1px solid #dbe3e
 tr:nth-child(even){background:#f3f6fa} p{line-height:1.65}
 </style>
 '@
-$pre="<h1>KISA 2026 Windows Server 2022 진단</h1><p>$([System.Net.WebUtility]::HtmlEncode($env:COMPUTERNAME)) | $($os.BuildNumber).$($cv.UBR) | $summary</p><p>Manual/N/A/Error는 자동 양호가 아닙니다. 점검 결과 및 증적은 내부용으로 취급하십시오.</p>"
+$pre="<h1>KISA 2026 $($serverProfile.Name) 진단</h1><p>$([System.Net.WebUtility]::HtmlEncode($env:COMPUTERNAME)) | $($os.BuildNumber).$($cv.UBR) | $summary</p><p>$($serverProfile.AssessmentBasis)</p><p>Manual/N/A/Error는 자동 양호가 아닙니다. 점검 결과 및 증적은 내부용으로 취급하십시오.</p>"
 $script:Results | ConvertTo-Html -Title 'KISA 2026 Audit' -Head $head -PreContent $pre | Set-Content -LiteralPath (Join-Path $folder 'KISA2026_result.html') -Encoding UTF8
 Write-Host ""
 Write-Host $summary -ForegroundColor Cyan

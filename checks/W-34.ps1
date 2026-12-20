@@ -22,6 +22,6 @@ if (-not $Internal) {
 # Internal: 공통 실행기에서 호출. 이 매개변수는 직접 지정하지 마십시오.
 AuditRun 34 {
  $p=@(Listening @(23))
- if ((Running 'TlntSvr') -or $p.Count) { Finding Manual 'Telnet listener/service candidate' '타사 포함 Telnet 서비스 여부 확인. Windows 2022에서 네이티브 Telnet 서버 대상 구버전 기준.' }
- else { Finding 'N/A' 'Server 2022 outside listed legacy targets; no TCP 23 listener' '비표준 Telnet 서비스 확인.' }
+ if ((Running 'TlntSvr') -or $p.Count) { Finding Manual 'Telnet listener/service candidate' "타사 포함 Telnet 서비스 여부 확인. $($serverProfile.Name)에서 네이티브 Telnet 서버 대상 구버전 기준." }
+ else { Finding 'N/A' "$($serverProfile.Name) outside listed legacy targets; no TCP 23 listener" '비표준 Telnet 서비스 확인.' }
 }

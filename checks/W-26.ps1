@@ -20,4 +20,4 @@ if (-not $Internal) {
  return
 }
 # Internal: 공통 실행기에서 호출. 이 매개변수는 직접 지정하지 마십시오.
-AuditRun 26 { Finding Good "Build=$($os.BuildNumber); Windows Server 2022" '가이드의 Windows 2008 이상 조건 충족. 고전 RDS(MSADC) 항목.' }
+AuditRun 26 { Finding Good "Build=$($os.BuildNumber); $($serverProfile.Name)" '가이드의 Windows 2008 이상 조건 충족. 고전 RDS(MSADC) 항목.' }

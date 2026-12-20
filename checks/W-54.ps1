@@ -27,6 +27,9 @@ AuditRun 54 {
  $pdfPath=Val $tcp 'NoNameReleaseOnDemand'
  $e=($names|ForEach-Object {"$_=$(Display $v[$_])"}) -join '; '
  $e+="; NoNameReleaseOnDemand(NetBT)=$(Display $actual); (TCPIP, PDF path)=$(Display $pdfPath)"
+ if ($serverProfile.Is2025) {
+  return (Finding Manual $e 'KISA 원문 p255의 레거시 레지스트리 증적. Server 2025에 대한 각 값의 실제 지원/효과와 대체 통제 확인이 필요하며, 값의 존재/미존재만으로 DoS 방어 양호/취약을 확정하지 않음.')
+ }
  $first3=($null -ne $v.SynAttackProtect -and [long]$v.SynAttackProtect -ge 1 -and $null -ne $v.EnableDeadGWDetect -and [long]$v.EnableDeadGWDetect -eq 0 -and $null -ne $v.KeepAliveTime -and [long]$v.KeepAliveTime -eq 300000)
  if (-not $first3) {Finding Vulnerable $e '원문 p255 명시값 미충족. 최신 TCP/IP 스택에서 레거시 값 지원 및 대체 통제 검토.'}
  elseif ($null -ne $actual -and [long]$actual -eq 1) {Finding Good $e '명시값 충족(네 번째는 Microsoft NetBT 경로). 이는 설정값 비교이며 실제 DoS 방어 효과를 보증하지 않음.'}

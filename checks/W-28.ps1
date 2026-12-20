@@ -25,7 +25,14 @@ AuditRun 28 {
  else {
   $v=Val $rdppol 'MinEncryptionLevel'; $src='policy'
   if ($null -eq $v) { $v=Val $rdptcp 'MinEncryptionLevel'; $src='listener' }
-  if ($null -eq $v) { Finding Manual 'RDP encryption level unavailable' 'RDP 유효 암호화 수준 확인.' }
-  else { Judge ([int]$v -in @(2,3,4)) "MinEncryptionLevel=$v ($src)" '클라이언트 호환(2) 이상, NLA/TLS 설정 별도 점검.' }
+  $extra=''
+  if ($serverProfile.Is2025) {
+   $schannel='HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols'
+   $tls10=Val "$schannel\TLS 1.0\Server" 'Enabled'
+   $tls11=Val "$schannel\TLS 1.1\Server" 'Enabled'
+   $extra="; TLS1.0/1.1 Server Enabled overrides=$(Display $tls10)/$(Display $tls11) (not set=check OS defaults and effective application settings)"
+  }
+  if ($null -eq $v) { Finding Manual "RDP encryption level unavailable$extra" 'RDP 유효 암호화 수준 확인.' }
+  else { Judge ([int]$v -in @(2,3,4)) "MinEncryptionLevel=$v ($src)$extra" '클라이언트 호환(2) 이상, NLA/TLS 설정 별도 점검. TLS 증적은 W-28 단일 합격 기준을 대체하지 않음.' }
  }
 }

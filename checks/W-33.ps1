@@ -22,6 +22,7 @@ if (-not $Internal) {
 # Internal: 공통 실행기에서 호출. 이 매개변수는 직접 지정하지 마십시오.
 AuditRun 33 {
  $p=@(Listening @(21,25,80,443,465,587,990,8080,8443))
- if ($p.Count -or (Running 'W3SVC') -or (Running 'FTPSVC') -or (Running 'SMTPSVC')) { Finding Manual "Candidate TCP ports=$($p.LocalPort | Sort-Object -Unique)" '승인된 테스트로 실제 HTTP 응답 헤더/FTP/SMTP 배너 및 비표준 포트 점검.' }
- else { Finding 'N/A' 'No standard web/FTP/SMTP listener detected' '비표준 포트 및 타사 앱 확인.' }
+ $extra=if ($serverProfile.Is2025) {'; built-in SMTP feature removed in Server 2025; third-party SMTP may still exist'}else{''}
+ if ($p.Count -or (Running 'W3SVC') -or (Running 'FTPSVC') -or (Running 'SMTPSVC')) { Finding Manual "Candidate TCP ports=$($p.LocalPort | Sort-Object -Unique)$extra" '승인된 테스트로 실제 HTTP 응답 헤더/FTP/SMTP 배너 및 비표준 포트 점검.' }
+ else { Finding 'N/A' "No standard web/FTP/SMTP listener detected$extra" '비표준 포트 및 타사 앱 확인.' }
 }

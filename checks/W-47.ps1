@@ -21,6 +21,10 @@ if (-not $Internal) {
 }
 # Internal: 공통 실행기에서 호출. 이 매개변수는 직접 지정하지 마십시오.
 AuditRun 47 {
+ if ($serverProfile.Is2025 -and $serverProfile.IsServerCore) {
+  $machine=Val $sys 'InactivityTimeoutSecs'
+  return (Finding Manual "Server Core; machine inactivity=$(Display $machine) sec" 'GUI 화면보호기 기준 직접 적용 여부와 콘솔/RDP 세션 잠금, 조직의 대체 통제를 확인. 잠금 설정만으로 양호 처리하지 않음.')
+ }
  $profiles=@(Get-CimInstance Win32_UserProfile | Where-Object {-not $_.Special})
  $ids=@($profiles | Where-Object Loaded)
  $e=@(); $bad=0; $verified=0

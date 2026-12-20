@@ -23,6 +23,7 @@ if (-not $Internal) {
 AuditRun 8 {
  $d=IntPolicy 'LockoutDuration'; $r=IntPolicy 'ResetLockoutCount'; $l=IntPolicy 'LockoutBadCount'
  $e="Duration=$(Display $d) min; Reset=$(Display $r) min; Threshold=$(Display $l)"
+ if ($serverProfile.Is2025) { $e+="; KISA-derived duration>=60min; Microsoft Server 2025 security baseline example=15min (different baseline)" }
  if ($null -eq $d -or $null -eq $r -or $null -eq $l) { Finding Manual $e '두 기간 60분 이상 및 잠금 활성화 확인.' }
  elseif ($d -le 0 -and $l -gt 0 -and $r -ge 60) { Finding Manual $e '무기한/관리자 해제 정책은 기관 승인 예외와 유효 설정 확인.' }
  else { Judge ($d -ge 60 -and $r -ge 60 -and $l -gt 0) $e '두 기간 60분 이상 및 계정 잠금 활성화.' }

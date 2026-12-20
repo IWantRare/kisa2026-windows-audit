@@ -28,8 +28,9 @@ AuditRun 23 {
   $v=Val $smb 'RestrictNullSessAccess'
   $conf=Get-SmbServerConfiguration
   $ns=@($conf.NullSessionShares | Where-Object {$_}); $np=@($conf.NullSessionPipes | Where-Object {$_})
-  if ($null -ne $v -and [int]$v -eq 0) { Finding Vulnerable 'RestrictNullSessAccess=0' 'SMB 익명 접근 제한 정책 검토.' }
-  elseif ($null -ne $v -and [int]$v -eq 1 -and $ns.Count -eq 0 -and $np.Count -eq 0) { Finding Good 'RestrictNullSessAccess=1; no null session exceptions' 'SMB null session 기준; 다른 공유 프로토콜/게스트 매핑 확인.' }
-  else { Finding Manual "RestrictNullSessAccess=$(Display $v); exception share count=$($ns.Count); pipe count=$($np.Count)" '익명 접근 허용 대상과 유효 정책 검토.' }
+  $extra=if ($serverProfile.Is2025) { "; $(Smb2025Evidence $conf)" } else { "" }
+  if ($null -ne $v -and [int]$v -eq 0) { Finding Vulnerable "RestrictNullSessAccess=0$extra" 'SMB 익명 접근 제한 정책 검토.' }
+  elseif ($null -ne $v -and [int]$v -eq 1 -and $ns.Count -eq 0 -and $np.Count -eq 0) { Finding Good "RestrictNullSessAccess=1; no null session exceptions$extra" 'SMB null session 기준; 다른 공유 프로토콜/게스트 매핑 확인.' }
+  else { Finding Manual "RestrictNullSessAccess=$(Display $v); exception share count=$($ns.Count); pipe count=$($np.Count)$extra" '익명 접근 허용 대상과 유효 정책 검토.' }
  }
 }

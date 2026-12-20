@@ -22,6 +22,7 @@ if (-not $Internal) {
 # Internal: 공통 실행기에서 호출. 이 매개변수는 직접 지정하지 마십시오.
 AuditRun 56 {
  $c=Get-SmbServerConfiguration
- if ($null -eq $c.EnableForcedLogoff -or $null -eq $c.AutoDisconnectTimeout) { Finding Manual 'SMB forced logoff / idle configuration incomplete' '유효 정책 확인.' }
- else { Judge ([bool]$c.EnableForcedLogoff -and [long]$c.AutoDisconnectTimeout -ge 0 -and [long]$c.AutoDisconnectTimeout -le 15) "EnableForcedLogoff=$($c.EnableForcedLogoff); AutoDisconnectTimeout=$($c.AutoDisconnectTimeout) min" '로그온 시간 만료 시 끊기 및 유휴 15분 이하.' }
+ $extra=if ($serverProfile.Is2025) { "; $(Smb2025Evidence $c)" } else { "" }
+ if ($null -eq $c.EnableForcedLogoff -or $null -eq $c.AutoDisconnectTimeout) { Finding Manual "SMB forced logoff / idle configuration incomplete$extra" '유효 정책 확인.' }
+ else { Judge ([bool]$c.EnableForcedLogoff -and [long]$c.AutoDisconnectTimeout -ge 0 -and [long]$c.AutoDisconnectTimeout -le 15) "EnableForcedLogoff=$($c.EnableForcedLogoff); AutoDisconnectTimeout=$($c.AutoDisconnectTimeout) min$extra" '로그온 시간 만료 시 끊기 및 유휴 15분 이하.' }
 }
