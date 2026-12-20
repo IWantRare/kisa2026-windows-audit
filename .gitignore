@@ -1,0 +1,16 @@
+# Never commit live diagnostic results
+results/
+AuditResults/
+KISA2026_*/
+KISA2026_result.*
+auditpol_effective.csv
+scheduled_tasks_inventory.csv
+startup_inventory.csv
+automatic_services_inventory.csv
+*.log
+*.inf
+*.bak
+.env
+*.pfx
+*.pem
+*.key
